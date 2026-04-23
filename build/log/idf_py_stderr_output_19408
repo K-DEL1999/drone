@@ -1,0 +1,173 @@
+[0;33m--- esp-idf-monitor 1.5.0 on /dev/ttyACM0 115200[0m
+[0;33m--- Quit: Ctrl+] | Menu: Ctrl+T | Help: Ctrl+T followed by Ctrl+H[0m
+[0;33m--- 0x4037c894: spinlock_acquire at /home/kbuntu/ESP32/esp-idf/components/esp_hw_support/include/spinlock.h:130
+ (inlined by) xPortEnterCriticalTimeout at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/port.c:473
+[0m
+[0;33m--- 0x400570e8: memset in ROM
+0x400570f3: memset in ROM
+[0m
+[0;33m--- 0x4201b8ff: uart_hal_write_txfifo at /home/kbuntu/ESP32/esp-idf/components/hal/uart_hal_iram.c:27
+0x4037c894: spinlock_acquire at /home/kbuntu/ESP32/esp-idf/components/esp_hw_support/include/spinlock.h:130
+ (inlined by) xPortEnterCriticalTimeout at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/port.c:473
+[0m
+[0;33m--- 0x4037c891: spinlock_acquire at /home/kbuntu/ESP32/esp-idf/components/esp_hw_support/include/spinlock.h:135 (discriminator 1)
+ (inlined by) xPortEnterCriticalTimeout at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/port.c:473 (discriminator 1)
+0x4037c1d8: vPortEnterCritical at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/include/freertos/portmacro.h:567
+ (inlined by) xQueueGenericSendFromISR at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/queue.c:1205
+0x40378ce9: spi_intr at /home/kbuntu/ESP32/esp-idf/components/esp_driver_spi/src/gpspi/spi_master.c:941
+0x403773d1: _xt_lowint1 at /home/kbuntu/ESP32/esp-idf/components/xtensa/xtensa_vectors.S:1240
+0x4200f4b1: rmt_tx_enable at /home/kbuntu/ESP32/esp-idf/components/esp_driver_rmt/src/rmt_tx.c:758
+0x4200eecb: rmt_enable at /home/kbuntu/ESP32/esp-idf/components/esp_driver_rmt/src/rmt_common.c:213
+0x42009942: connect_rmt_channel_to_motor at /home/kbuntu/ESP32/drone/main/motors/motor_control_source.c:281
+0x4200997c: start_motors at /home/kbuntu/ESP32/drone/main/motors/motor_control_source.c:73
+0x420092b6: app_main at /home/kbuntu/ESP32/drone/main/drone_main.c:51
+0x4201db6f: main_task at /home/kbuntu/ESP32/esp-idf/components/freertos/app_startup.c:208
+0x4037c645: vPortTaskWrapper at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/port.c:134
+[0m
+[0;33m--- 0x4037d031: vListInsert at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/list.c:183 (discriminator 3)
+[0m
+[0;33m--- 0x4037d5d4: prvIdleTask at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/tasks.c:4279
+[0m
+[0;33m--- 0x40056f5c: memcpy in ROM
+0x40056f72: memcpy in ROM
+[0m
+[0;33m--- 0x4037d02e: vListInsert at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/list.c:183
+0x4037dc91: vTaskPlaceOnEventList at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/tasks.c:3769 (discriminator 1)
+0x4037c414: xQueueReceive at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/queue.c:1619
+0x4200eb3d: spi_device_get_trans_result at /home/kbuntu/ESP32/esp-idf/components/esp_driver_spi/src/gpspi/spi_master.c:1234
+0x4200eb76: spi_device_transmit at /home/kbuntu/ESP32/esp-idf/components/esp_driver_spi/src/gpspi/spi_master.c:1261
+0x42009eca: spi_transmit at /home/kbuntu/ESP32/drone/main/receiver/nRF24L01_PLUS_driver/SPI/SPI_Driver_Source.c:75
+0x420095c1: flush_rx at /home/kbuntu/ESP32/drone/main/receiver/nRF24L01_PLUS_driver/nRF24L01_PLUS_Source.c:307
+0x420095fb: receive_payload at /home/kbuntu/ESP32/drone/main/receiver/nRF24L01_PLUS_driver/nRF24L01_PLUS_Source.c:285
+0x420096a7: nrf_read at /home/kbuntu/ESP32/drone/main/receiver/nRF24L01_PLUS_driver/nRF24L01_PLUS_Source.c:311
+0x420092f8: get_data at /home/kbuntu/ESP32/drone/main/receiver/RC_Controller_Source.c:144
+0x420091c3: start_data_fetching at /home/kbuntu/ESP32/drone/main/drone_main.c:98
+0x4037c645: vPortTaskWrapper at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/port.c:134
+[0m
+[0;33m--- 0x40375a40: esp_restart_noos at /home/kbuntu/ESP32/esp-idf/components/esp_system/port/soc/esp32s3/system_internal.c:158
+[0m
+[0;33m--- 0x4037c894: spinlock_acquire at /home/kbuntu/ESP32/esp-idf/components/esp_hw_support/include/spinlock.h:130
+ (inlined by) xPortEnterCriticalTimeout at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/port.c:473
+[0m
+[0;33m--- 0x400570e8: memset in ROM
+0x400570f3: memset in ROM
+[0m
+[0;33m--- 0x4201b8ff: uart_hal_write_txfifo at /home/kbuntu/ESP32/esp-idf/components/hal/uart_hal_iram.c:27
+0x4037c894: spinlock_acquire at /home/kbuntu/ESP32/esp-idf/components/esp_hw_support/include/spinlock.h:130
+ (inlined by) xPortEnterCriticalTimeout at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/port.c:473
+[0m
+[0;33m--- 0x4037c891: spinlock_acquire at /home/kbuntu/ESP32/esp-idf/components/esp_hw_support/include/spinlock.h:135 (discriminator 1)
+ (inlined by) xPortEnterCriticalTimeout at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/port.c:473 (discriminator 1)
+0x4037c1d8: vPortEnterCritical at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/include/freertos/portmacro.h:567
+ (inlined by) xQueueGenericSendFromISR at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/queue.c:1205
+0x40378ce9: spi_intr at /home/kbuntu/ESP32/esp-idf/components/esp_driver_spi/src/gpspi/spi_master.c:941
+0x403773d1: _xt_lowint1 at /home/kbuntu/ESP32/esp-idf/components/xtensa/xtensa_vectors.S:1240
+0x4200f4b1: rmt_tx_enable at /home/kbuntu/ESP32/esp-idf/components/esp_driver_rmt/src/rmt_tx.c:758
+0x4200eecb: rmt_enable at /home/kbuntu/ESP32/esp-idf/components/esp_driver_rmt/src/rmt_common.c:213
+0x42009942: connect_rmt_channel_to_motor at /home/kbuntu/ESP32/drone/main/motors/motor_control_source.c:281
+0x4200997c: start_motors at /home/kbuntu/ESP32/drone/main/motors/motor_control_source.c:73
+0x420092b6: app_main at /home/kbuntu/ESP32/drone/main/drone_main.c:51
+0x4201db6f: main_task at /home/kbuntu/ESP32/esp-idf/components/freertos/app_startup.c:208
+0x4037c645: vPortTaskWrapper at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/port.c:134
+[0m
+[0;33m--- 0x4037d031: vListInsert at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/list.c:183 (discriminator 3)
+[0m
+[0;33m--- 0x4037d5d4: prvIdleTask at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/tasks.c:4279
+[0m
+[0;33m--- 0x40056f5c: memcpy in ROM
+0x40056f72: memcpy in ROM
+[0m
+[0;33m--- 0x4037d02e: vListInsert at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/list.c:183
+0x4037dc91: vTaskPlaceOnEventList at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/tasks.c:3769 (discriminator 1)
+0x4037c414: xQueueReceive at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/queue.c:1619
+0x4200eb3d: spi_device_get_trans_result at /home/kbuntu/ESP32/esp-idf/components/esp_driver_spi/src/gpspi/spi_master.c:1234
+0x4200eb76: spi_device_transmit at /home/kbuntu/ESP32/esp-idf/components/esp_driver_spi/src/gpspi/spi_master.c:1261
+0x42009eca: spi_transmit at /home/kbuntu/ESP32/drone/main/receiver/nRF24L01_PLUS_driver/SPI/SPI_Driver_Source.c:75
+0x420095c1: flush_rx at /home/kbuntu/ESP32/drone/main/receiver/nRF24L01_PLUS_driver/nRF24L01_PLUS_Source.c:307
+0x420095fb: receive_payload at /home/kbuntu/ESP32/drone/main/receiver/nRF24L01_PLUS_driver/nRF24L01_PLUS_Source.c:285
+0x420096a7: nrf_read at /home/kbuntu/ESP32/drone/main/receiver/nRF24L01_PLUS_driver/nRF24L01_PLUS_Source.c:311
+0x420092f8: get_data at /home/kbuntu/ESP32/drone/main/receiver/RC_Controller_Source.c:144
+0x420091c3: start_data_fetching at /home/kbuntu/ESP32/drone/main/drone_main.c:98
+0x4037c645: vPortTaskWrapper at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/port.c:134
+[0m
+[0;33m--- 0x40375a40: esp_restart_noos at /home/kbuntu/ESP32/esp-idf/components/esp_system/port/soc/esp32s3/system_internal.c:158
+[0m
+[0;33m--- 0x40379be3: esp_cpu_compare_and_set at /home/kbuntu/ESP32/esp-idf/components/esp_hw_support/cpu.c:239
+[0m
+[0;33m--- 0x400570e8: memset in ROM
+0x400570f3: memset in ROM
+[0m
+[0;33m--- 0x4201b8ff: uart_hal_write_txfifo at /home/kbuntu/ESP32/esp-idf/components/hal/uart_hal_iram.c:27
+0x40379be3: esp_cpu_compare_and_set at /home/kbuntu/ESP32/esp-idf/components/esp_hw_support/cpu.c:239
+[0m
+[0;33m--- 0x40379be0: xt_utils_compare_and_set at /home/kbuntu/ESP32/esp-idf/components/xtensa/include/xt_utils.h:223
+ (inlined by) esp_cpu_compare_and_set at /home/kbuntu/ESP32/esp-idf/components/esp_hw_support/cpu.c:232
+0x4037c89d: spinlock_acquire at /home/kbuntu/ESP32/esp-idf/components/esp_hw_support/include/spinlock.h:130
+ (inlined by) xPortEnterCriticalTimeout at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/port.c:473
+0x4037c1d8: vPortEnterCritical at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/include/freertos/portmacro.h:567
+ (inlined by) xQueueGenericSendFromISR at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/queue.c:1205
+0x40378ce9: spi_intr at /home/kbuntu/ESP32/esp-idf/components/esp_driver_spi/src/gpspi/spi_master.c:941
+0x403773d1: _xt_lowint1 at /home/kbuntu/ESP32/esp-idf/components/xtensa/xtensa_vectors.S:1240
+0x4200f4b1: rmt_tx_enable at /home/kbuntu/ESP32/esp-idf/components/esp_driver_rmt/src/rmt_tx.c:758
+0x4200eecb: rmt_enable at /home/kbuntu/ESP32/esp-idf/components/esp_driver_rmt/src/rmt_common.c:213
+0x42009942: connect_rmt_channel_to_motor at /home/kbuntu/ESP32/drone/main/motors/motor_control_source.c:281
+0x4200997c: start_motors at /home/kbuntu/ESP32/drone/main/motors/motor_control_source.c:73
+0x420092b6: app_main at /home/kbuntu/ESP32/drone/main/drone_main.c:51
+0x4201db6f: main_task at /home/kbuntu/ESP32/esp-idf/components/freertos/app_startup.c:208
+0x4037c645: vPortTaskWrapper at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/port.c:134
+[0m
+[0;33m--- 0x4037d03e: vListInsert at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/list.c:183 (discriminator 1)
+[0m
+[0;33m--- 0x4037d5d4: prvIdleTask at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/tasks.c:4279
+[0m
+[0;33m--- 0x40056f5c: memcpy in ROM
+0x40056f72: memcpy in ROM
+[0m
+[0;33m--- 0x4037d03b: vListInsert at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/list.c:183 (discriminator 1)
+0x4037dc91: vTaskPlaceOnEventList at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/tasks.c:3769 (discriminator 1)
+0x4037c414: xQueueReceive at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/queue.c:1619
+0x4200eb3d: spi_device_get_trans_result at /home/kbuntu/ESP32/esp-idf/components/esp_driver_spi/src/gpspi/spi_master.c:1234
+0x4200eb76: spi_device_transmit at /home/kbuntu/ESP32/esp-idf/components/esp_driver_spi/src/gpspi/spi_master.c:1261
+0x42009eca: spi_transmit at /home/kbuntu/ESP32/drone/main/receiver/nRF24L01_PLUS_driver/SPI/SPI_Driver_Source.c:75
+0x420095c1: flush_rx at /home/kbuntu/ESP32/drone/main/receiver/nRF24L01_PLUS_driver/nRF24L01_PLUS_Source.c:307
+0x420095fb: receive_payload at /home/kbuntu/ESP32/drone/main/receiver/nRF24L01_PLUS_driver/nRF24L01_PLUS_Source.c:285
+0x420096a7: nrf_read at /home/kbuntu/ESP32/drone/main/receiver/nRF24L01_PLUS_driver/nRF24L01_PLUS_Source.c:311
+0x420092f8: get_data at /home/kbuntu/ESP32/drone/main/receiver/RC_Controller_Source.c:144
+0x420091c3: start_data_fetching at /home/kbuntu/ESP32/drone/main/drone_main.c:98
+0x4037c645: vPortTaskWrapper at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/port.c:134
+[0m
+[0;33m--- 0x40375a40: esp_restart_noos at /home/kbuntu/ESP32/esp-idf/components/esp_system/port/soc/esp32s3/system_internal.c:158
+[0m
+[0;33m--- 0x40379bd3: xt_utils_compare_and_set at /home/kbuntu/ESP32/esp-idf/components/xtensa/include/xt_utils.h:216
+ (inlined by) esp_cpu_compare_and_set at /home/kbuntu/ESP32/esp-idf/components/esp_hw_support/cpu.c:232
+[0m
+[0;33m--- 0x400570e8: memset in ROM
+0x400570f3: memset in ROM
+[0m
+[0;33m--- 0x4201b8ff: uart_hal_write_txfifo at /home/kbuntu/ESP32/esp-idf/components/hal/uart_hal_iram.c:27
+0x40379bd3: xt_utils_compare_and_set at /home/kbuntu/ESP32/esp-idf/components/xtensa/include/xt_utils.h:216
+ (inlined by) esp_cpu_compare_and_set at /home/kbuntu/ESP32/esp-idf/components/esp_hw_support/cpu.c:232
+[0m
+[0;33m--- 0x40379bd0: esp_cpu_compare_and_set at /home/kbuntu/ESP32/esp-idf/components/esp_hw_support/cpu.c:200
+0x4037c89d: spinlock_acquire at /home/kbuntu/ESP32/esp-idf/components/esp_hw_support/include/spinlock.h:130
+ (inlined by) xPortEnterCriticalTimeout at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/port.c:473
+0x4037c1d8: vPortEnterCritical at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/include/freertos/portmacro.h:567
+ (inlined by) xQueueGenericSendFromISR at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/queue.c:1205
+0x40378ce9: spi_intr at /home/kbuntu/ESP32/esp-idf/components/esp_driver_spi/src/gpspi/spi_master.c:941
+0x403773d1: _xt_lowint1 at /home/kbuntu/ESP32/esp-idf/components/xtensa/xtensa_vectors.S:1240
+0x4200f4b1: rmt_tx_enable at /home/kbuntu/ESP32/esp-idf/components/esp_driver_rmt/src/rmt_tx.c:758
+0x4200eecb: rmt_enable at /home/kbuntu/ESP32/esp-idf/components/esp_driver_rmt/src/rmt_common.c:213
+0x42009942: connect_rmt_channel_to_motor at /home/kbuntu/ESP32/drone/main/motors/motor_control_source.c:281
+0x4200997c: start_motors at /home/kbuntu/ESP32/drone/main/motors/motor_control_source.c:73
+0x420092b6: app_main at /home/kbuntu/ESP32/drone/main/drone_main.c:51
+0x4201db6f: main_task at /home/kbuntu/ESP32/esp-idf/components/freertos/app_startup.c:208
+0x4037c645: vPortTaskWrapper at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/portable/xtensa/port.c:134
+[0m
+[0;33m--- 0x4037d031: vListInsert at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/list.c:183 (discriminator 3)
+[0m
+[0;33m--- 0x4037d5d4: prvIdleTask at /home/kbuntu/ESP32/esp-idf/components/freertos/FreeRTOS-Kernel/tasks.c:4279
+[0m
+[0;33m--- 0x40056f5c: memcpy in ROM
+0x40056f72: memcpy in ROM
+[0m
+[0m

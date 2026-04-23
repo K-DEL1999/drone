@@ -46,21 +46,21 @@ static void connect_rmt_channel_to_motor(motor_t *m, gpio_num_t gpio_num);
 void test_motors(void){
     throttle_speed_t thro = 100;
     
-    for (; thro < 200; thro+=10){
+    for (; thro < 200; thro+=1){
         set_throttle_m1(thro);
         set_throttle_m2(thro);
         set_throttle_m3(thro);
         set_throttle_m4(thro);
-        vTaskDelay(pdMS_TO_TICKS(250));
+        vTaskDelay(pdMS_TO_TICKS(25));
     }
 
-    for (; thro > 100; thro-=10){
+    for (; thro > 100; thro-=1){
         set_throttle_m1(thro);
         set_throttle_m2(thro);
         set_throttle_m3(thro);
         set_throttle_m4(thro);
 
-        vTaskDelay(pdMS_TO_TICKS(250));
+        vTaskDelay(pdMS_TO_TICKS(25));
     }
 }
 
@@ -76,7 +76,7 @@ void start_motors(gpio_num_t gpio_num_1, gpio_num_t gpio_num_2, gpio_num_t gpio_
     connect_rmt_channel_to_motor(&m4, gpio_num_4);
     
     TaskHandle_t xHandle_1 = NULL;
-    xTaskCreate(motor_manager_1, "Motor1_Task", STACK_SIZE, NULL, configMAX_PRIORITIES - 1, &xHandle_1);
+    xTaskCreate(motor_manager_1, "Motor1_Task", STACK_SIZE, NULL, tskIDLE_PRIORITY, &xHandle_1);
 
     TaskHandle_t xHandle_2 = NULL;
     xTaskCreate(motor_manager_2, "Motor2_Task", STACK_SIZE, NULL, tskIDLE_PRIORITY, &xHandle_2);
