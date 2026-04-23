@@ -1,4 +1,4 @@
-# drone
+QuadCopter
 
 Project is still in progress but please feel free to look over the code.
 
