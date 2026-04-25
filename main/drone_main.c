@@ -20,7 +20,7 @@ static volatile throttle_speed_t s3 = HOVER_THROTTLE;
 static volatile throttle_speed_t s4 = HOVER_THROTTLE;
 
 static const throttle_speed_t speed_thresholds[13] = {60,70,80,90,100,110,120,130,140,150,160,170,180};
-static const unsigned char accelerations[13] = {6,5,4,3,2,1,1,1,2,3,4,5,6};
+static const unsigned char accelerations[13] = {6,5,4,3,2,1,6,1,2,3,4,5,6};
 
 static unsigned new_data[3];
 static unsigned current_data[3] = {HOVER_THROTTLE, HOVER_THROTTLE, HOVER_THROTTLE};
@@ -46,8 +46,8 @@ void app_main(void){
 
     init_rc_controller();
 
-    TaskHandle_t xHandle_5 = NULL;
-    xTaskCreate(start_data_fetching, "Receive_Data_Task", STACK_SIZE, NULL, tskIDLE_PRIORITY, &xHandle_5);
+    TaskHandle_t xHandle_0 = NULL;
+    xTaskCreate(start_data_fetching, "Receive_Data_Task", STACK_SIZE, NULL, tskIDLE_PRIORITY+1, &xHandle_0);
 
     start_motors(MOTOR_PIN_1, MOTOR_PIN_2, MOTOR_PIN_3, MOTOR_PIN_4); 
  
@@ -67,7 +67,7 @@ void app_main(void){
         update_vertical(current_data[2]);
 
         update_throttles();
-        vTaskDelay(pdMS_TO_TICKS(25));
+        vTaskDelay(pdMS_TO_TICKS(100));
     }
 }
 
@@ -78,6 +78,9 @@ static inline void update_vertical(unsigned char data){
 static inline void adjust_throttle(unsigned char d, int vert_or_hori){
     if (vert_or_hori){
         d = 12 - d;
+        
+        // eliminate oscillation -- hovers around value but never truly reaches it 
+
         if (s1 != speed_thresholds[d]){
             s1 = (s1 > speed_thresholds[d]) ? s1 - accelerations[d]*1 : s1 + accelerations[d]*1;
         }
@@ -107,7 +110,7 @@ static void start_data_fetching(void * pvParameters){
     
     while (1){
         array = get_data();
-        
+ 
         new_data[0] = *(array+0);
         new_data[1] = *(array+1);
         new_data[2] = *(array+2);
@@ -115,7 +118,7 @@ static void start_data_fetching(void * pvParameters){
         data_ready_for_read = 1;
         while (data_ready_for_read);        
     
-        printf("x1: %d\ty1: %d\ty2: %d\n", *(array+0), *(array+1), *(array+2));
+        //printf("x1: %d\ty1: %d\ty2: %d\n", *(array+0), *(array+1), *(array+2));
 
         // x1 0-5 (left)    6 (still) 7-12 (right)
         // y1 0-5 (forward) 6 (still) 7-12 (backward)

@@ -29,10 +29,14 @@ static int update_motor_throttle_4;
 static void send_command(motor_t *m, command_t cmd);
 static void send_throttle(motor_t *m, throttle_speed_t thro);
 
+
+static void motor_manager(void * pvParameters);
+/*
 static void motor_manager_1(void * pvParameters);
 static void motor_manager_2(void * pvParameters);
 static void motor_manager_3(void * pvParameters);
 static void motor_manager_4(void * pvParameters);
+*/
 
 static void create_RMT_TX_channel(rmt_channel_handle_t *esc_chan, gpio_num_t gpio_num);
 static void install_dshot_esc_encoder(rmt_encoder_handle_t *dshot_encoder);
@@ -74,7 +78,11 @@ void start_motors(gpio_num_t gpio_num_1, gpio_num_t gpio_num_2, gpio_num_t gpio_
     connect_rmt_channel_to_motor(&m2, gpio_num_2);
     connect_rmt_channel_to_motor(&m3, gpio_num_3);
     connect_rmt_channel_to_motor(&m4, gpio_num_4);
-    
+
+    TaskHandle_t xHandle_1 = NULL;
+    xTaskCreate(motor_manager, "Motor1_Task", STACK_SIZE, NULL, tskIDLE_PRIORITY, &xHandle_1);
+
+    /* 
     TaskHandle_t xHandle_1 = NULL;
     xTaskCreate(motor_manager_1, "Motor1_Task", STACK_SIZE, NULL, tskIDLE_PRIORITY, &xHandle_1);
 
@@ -86,7 +94,8 @@ void start_motors(gpio_num_t gpio_num_1, gpio_num_t gpio_num_2, gpio_num_t gpio_
 
     TaskHandle_t xHandle_4 = NULL;
     xTaskCreate(motor_manager_4, "Motor4_Task", STACK_SIZE, NULL, tskIDLE_PRIORITY, &xHandle_4);
-    
+    */
+
     vTaskDelay(pdMS_TO_TICKS(5000));
  
 }
@@ -182,6 +191,34 @@ static void send_command(motor_t *m, command_t cmd){
 }
 // ==================================
 
+static void motor_manager(void * pvParameters){
+    while (1){
+        ESP_ERROR_CHECK(rmt_transmit(m1.esc_chan, m1.dshot_encoder, &(m1.throttle), sizeof(m1.throttle), &(m1.tx_config)));
+        ESP_ERROR_CHECK(rmt_transmit(m2.esc_chan, m2.dshot_encoder, &(m2.throttle), sizeof(m2.throttle), &(m2.tx_config)));
+        ESP_ERROR_CHECK(rmt_transmit(m3.esc_chan, m3.dshot_encoder, &(m3.throttle), sizeof(m3.throttle), &(m3.tx_config)));
+        ESP_ERROR_CHECK(rmt_transmit(m4.esc_chan, m4.dshot_encoder, &(m4.throttle), sizeof(m4.throttle), &(m4.tx_config)));
+        
+        if (update_motor_throttle_1){
+            SPECIAL_COMMAND_CHECK(&m1, new_throttle_m1);
+            update_motor_throttle_1 = 0;
+        }
+        if (update_motor_throttle_2){
+            SPECIAL_COMMAND_CHECK(&m2, new_throttle_m2);
+            update_motor_throttle_2 = 0;
+        }
+        if (update_motor_throttle_3){
+            SPECIAL_COMMAND_CHECK(&m3, new_throttle_m3);
+            update_motor_throttle_3 = 0;
+        }
+        if (update_motor_throttle_4){
+            SPECIAL_COMMAND_CHECK(&m4, new_throttle_m4);
+            update_motor_throttle_4 = 0;
+        }
+    }
+}
+
+
+/*
 static void motor_manager_1(void * pvParameters){
     while (1){
         ESP_ERROR_CHECK(rmt_transmit(m1.esc_chan, m1.dshot_encoder, &(m1.throttle), sizeof(m1.throttle), &(m1.tx_config)));
@@ -225,6 +262,7 @@ static void motor_manager_4(void * pvParameters){
         }
     }
 }
+*/
 
 //=====================================================================================================
 // These functions initialize motor classes and sets up RMT channels for each motor.
