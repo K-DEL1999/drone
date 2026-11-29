@@ -1,275 +1,257 @@
 #include "motor_control_header.h"
 
+#define INCREMENT    (uint16_t)10
+#define MIN_THROTTLE (uint16_t)60
+#define MAX_THROTTLE (uint16_t)200
 #define DSHOT_ESC_RESOLUTION_HZ 40000000 // 40MHz resolution, DSHot protocol needs a relative high resolution
-#define STACK_SIZE 1024
-#define SPECIAL_COMMAND_CHECK(m,throttle) ((throttle < (uint16_t)48) ? send_command(m,throttle) : send_throttle(m,throttle))
 
-// Motor classes - only visible in this file
-static motor_t m1;
-static throttle_speed_t new_throttle_m1; // used to update throttle value in class and make sure value is valid
+#define MIN(a,b) (((a) < (b)) ? (a) : (b)) 
+#define MAX(a,b) (((a) > (b)) ? (a) : (b)) 
 
-static motor_t m2;
-static throttle_speed_t new_throttle_m2; // used to update throttle value in class and make sure value is valid
+// Struct holding all important variables for RMT peripheral
+typedef struct {
+    char id;
+    rmt_channel_handle_t esc_chan;
+    rmt_encoder_handle_t dshot_encoder;
+    rmt_transmit_config_t tx_config;
+    dshot_esc_throttle_t throttle; 
+} motor_t;
 
-static motor_t m3;
-static throttle_speed_t new_throttle_m3; // used to update throttle value in class and make sure value is valid
+typedef struct {
+    motor_t m1;
+    motor_t m2;
+    motor_t m3;
+    motor_t m4;
+} quadcopter_motors_t;
 
-static motor_t m4;
-static throttle_speed_t new_throttle_m4; // used to update throttle value in class and make sure value is valid
-
-// flags signaling whether motor tasks are ready to update throttle
-static int update_motor_throttle_1;
-static int update_motor_throttle_2;
-static int update_motor_throttle_3;
-static int update_motor_throttle_4;
-
-// =================================================================
-// Function Prototypes -- function declarations 
-// =================================================================
-static void send_command(motor_t *m, command_t cmd);
-static void send_throttle(motor_t *m, throttle_speed_t thro);
-
+typedef struct {
+    quadcopter_motors_t motors;
+    QueueHandle_t msg_queue_1; 
+    QueueHandle_t msg_queue_2; 
+    gptimer_handle_t gptimer;
+    float (*altitude_pid_controller)(gptimer_handle_t gp, uint64_t alt_val);
+} task_data_t;
 
 static void motor_manager(void * pvParameters);
-/*
-static void motor_manager_1(void * pvParameters);
-static void motor_manager_2(void * pvParameters);
-static void motor_manager_3(void * pvParameters);
-static void motor_manager_4(void * pvParameters);
-*/
-
 static void create_RMT_TX_channel(rmt_channel_handle_t *esc_chan, gpio_num_t gpio_num);
 static void install_dshot_esc_encoder(rmt_encoder_handle_t *dshot_encoder);
-static void new_motor(motor_t *m);
+static void add_motor(motor_t *m);
 static void connect_rmt_channel_to_motor(motor_t *m, gpio_num_t gpio_num);
-// =================================================================
 
-// =================================================================
-// Function defintions
-// =================================================================
-void test_motors(void){
-    throttle_speed_t thro = 100;
+#define MOTORS_STACK_SIZE 16384
+void init_motors(gptimer_handle_t *gptimer, motor_pins_t *m, Msg_Queues_t *msg_queues, 
+                float (*altitude_pid_controller)(gptimer_handle_t gp, uint64_t alt_val)){
+
+    quadcopter_motors_t motors;
     
-    for (; thro < 200; thro+=1){
-        set_throttle_m1(thro);
-        set_throttle_m2(thro);
-        set_throttle_m3(thro);
-        set_throttle_m4(thro);
-        vTaskDelay(pdMS_TO_TICKS(25));
-    }
-
-    for (; thro > 100; thro-=1){
-        set_throttle_m1(thro);
-        set_throttle_m2(thro);
-        set_throttle_m3(thro);
-        set_throttle_m4(thro);
-
-        vTaskDelay(pdMS_TO_TICKS(25));
-    }
-}
-
-void start_motors(gpio_num_t gpio_num_1, gpio_num_t gpio_num_2, gpio_num_t gpio_num_3, gpio_num_t gpio_num_4){
-    new_motor(&m1);
-    new_motor(&m2);
-    new_motor(&m3);
-    new_motor(&m4);
+    add_motor(&motors.m1);
+    add_motor(&motors.m2);
+    add_motor(&motors.m3);
+    add_motor(&motors.m4);
     
-    connect_rmt_channel_to_motor(&m1, gpio_num_1);
-    connect_rmt_channel_to_motor(&m2, gpio_num_2);
-    connect_rmt_channel_to_motor(&m3, gpio_num_3);
-    connect_rmt_channel_to_motor(&m4, gpio_num_4);
+    connect_rmt_channel_to_motor(&motors.m1, m->motor1);
+    connect_rmt_channel_to_motor(&motors.m2, m->motor2);
+    connect_rmt_channel_to_motor(&motors.m3, m->motor3);
+    connect_rmt_channel_to_motor(&motors.m4, m->motor4);
 
-    TaskHandle_t xHandle_1 = NULL;
-    xTaskCreate(motor_manager, "Motor1_Task", STACK_SIZE, NULL, tskIDLE_PRIORITY, &xHandle_1);
+    printf("M1 channel: %p\n", (void*)motors.m1.esc_chan);
+    printf("M2 channel: %p\n", (void*)motors.m2.esc_chan);
+    printf("M3 channel: %p\n", (void*)motors.m3.esc_chan);
+    printf("M4 channel: %p\n", (void*)motors.m4.esc_chan);
 
-    /* 
-    TaskHandle_t xHandle_1 = NULL;
-    xTaskCreate(motor_manager_1, "Motor1_Task", STACK_SIZE, NULL, tskIDLE_PRIORITY, &xHandle_1);
+    task_data_t *pvparameters = pvPortMalloc(sizeof(task_data_t));
+    pvparameters->motors = motors;
+    pvparameters->msg_queue_1 = msg_queues->msg_queue_1; 
+    pvparameters->msg_queue_2 = msg_queues->msg_queue_2;
+    pvparameters->gptimer = *gptimer;
+    pvparameters->altitude_pid_controller = altitude_pid_controller; 
 
-    TaskHandle_t xHandle_2 = NULL;
-    xTaskCreate(motor_manager_2, "Motor2_Task", STACK_SIZE, NULL, tskIDLE_PRIORITY, &xHandle_2);
-    
-    TaskHandle_t xHandle_3 = NULL;
-    xTaskCreate(motor_manager_3, "Motor3_Task", STACK_SIZE, NULL, tskIDLE_PRIORITY, &xHandle_3);
-
-    TaskHandle_t xHandle_4 = NULL;
-    xTaskCreate(motor_manager_4, "Motor4_Task", STACK_SIZE, NULL, tskIDLE_PRIORITY, &xHandle_4);
-    */
-
+    xTaskCreate(motor_manager, "Motor_Task", MOTORS_STACK_SIZE, (void *)pvparameters, 5, NULL);
     vTaskDelay(pdMS_TO_TICKS(5000));
- 
 }
 
-// unsigned int 16 so data type wont allow negative values --- return 0 if success otherwise ERROR!
-int set_throttle_m1(throttle_speed_t thro){
-    if (thro < 2048){
-        new_throttle_m1 = thro;
-        update_motor_throttle_1 = 1;
-        return 0; 
-    }
+#define HC_S04_MAX_READING 23000UL
+#define HC_S04_MIN_READING 116UL 
+// 100 --- capped   76 mph
+// 75  --- capped   55 mph
+// 50  --- capped   38 mph
+// 25  --- capped   20 mph
+// 12  --- capped    9 mph
+// 6   --- capped    5 mph
+// 1   --- capped 0.75 mph 
+#define DELTA_LIMIT 50 
+#define FAULT_HEIGHT 10607UL
 
-    return 1; // out of range
-}
-
-int set_throttle_m2(throttle_speed_t thro){
-    if (thro < 2048){
-        new_throttle_m2 = thro;
-        update_motor_throttle_2 = 1;
-        return 0; 
-    }
-
-    return 1; // out of range
-}
-
-int set_throttle_m3(throttle_speed_t thro){
-    if (thro < 2048){
-        new_throttle_m3 = thro;
-        update_motor_throttle_3 = 3;
-        return 0; 
-    }
-
-    return 1; // out of range
-}
-
-int set_throttle_m4(throttle_speed_t thro){
-    if (thro < 2048){
-        new_throttle_m4 = thro;
-        update_motor_throttle_4 = 1;
-        return 0; 
-    }
-
-    return 1; // out of range
-}
-
-throttle_speed_t get_throttle_m1(void){
-    return m1.throttle.throttle;
-}
-
-throttle_speed_t get_throttle_m2(void){
-    return m2.throttle.throttle;
-}
-
-throttle_speed_t get_throttle_m3(void){
-    return m3.throttle.throttle;
-}
-
-throttle_speed_t get_throttle_m4(void){
-    return m4.throttle.throttle;
-}
-
-// Error checking for throttle done in set_throttle function
-static void send_throttle(motor_t *m, throttle_speed_t thro){
-    m->throttle.throttle = thro; 
-}
-
-// ==================================
-// Still in progess -- INCOMPLETE
-// ==================================
-static void send_command(motor_t *m, command_t cmd){
-    switch(cmd){
-        case DSHOT_MOTOR_OFF :
-            send_throttle(&(*m), 0);
-            return;
-        case DSHOT_REVERSE_SPIN : 
-            send_throttle(&(*m), 0);
-            m->throttle.telemetry_req = 1;
-            
-            for (int i = 0; i < 1600000; i++){
-                ESP_ERROR_CHECK(rmt_transmit(m->esc_chan, m->dshot_encoder, &(m->throttle), sizeof(m->throttle), &(m->tx_config)));
-            } 
-            
-            send_throttle(&(*m), DSHOT_REVERSE_SPIN);
-            
-            for (int i = 0; i < 6; i++){
-                ESP_ERROR_CHECK(rmt_transmit(m->esc_chan, m->dshot_encoder, &(m->throttle), sizeof(m->throttle), &(m->tx_config)));
-            }
-            return;
-        default:
-            // COMMAND NOT SUPPORTED
-            return;
-    }
-}
-// ==================================
-
+#define FAULT_HEIGHT_CHECK(x) (x & 0b1)
+#define SET_FAULT_HEIGHT_FLAG(x) (x |= 0x0001)
+#define ALTITUDE_SIGN_CHECK(x) (x & 0b10)
+#define SET_ALTITUDE_SIGN(x) (x |= 0x0002)
 static void motor_manager(void * pvParameters){
+    task_data_t *p = (task_data_t*)pvParameters;     
+    QueueHandle_t altitude_msg_queue = p->msg_queue_1;
+    QueueHandle_t user_input_msg_queue = p->msg_queue_2;
+    quadcopter_motors_t motors = p->motors;
+    gptimer_handle_t gptimer = p->gptimer;
+    float (*altitude_pid_controller)(gptimer_handle_t, uint64_t) = p->altitude_pid_controller;
+ 
+    vPortFree(p);
+
+    uint64_t altitude_reading;
+    uint16_t altitude_adjustment, prev_altitude_adjustment = 0;
+    float raw_altitude_adjustment;
+
+    uint16_t user_input_thrust;
+    uint16_t scalar;
+    
+    //uint16_t attitude_adjustment_pitch_1;
+    //uint16_t attitude_adjustment_pitch_2;
+    //uint16_t attitude_adjustment_roll_1;
+    //uint16_t attitude_adjustment_roll_2;
+
+    int current_delta;
+
+    register unsigned int flags = 0x0000; 
+
     while (1){
-        ESP_ERROR_CHECK(rmt_transmit(m1.esc_chan, m1.dshot_encoder, &(m1.throttle), sizeof(m1.throttle), &(m1.tx_config)));
-        ESP_ERROR_CHECK(rmt_transmit(m2.esc_chan, m2.dshot_encoder, &(m2.throttle), sizeof(m2.throttle), &(m2.tx_config)));
-        ESP_ERROR_CHECK(rmt_transmit(m3.esc_chan, m3.dshot_encoder, &(m3.throttle), sizeof(m3.throttle), &(m3.tx_config)));
-        ESP_ERROR_CHECK(rmt_transmit(m4.esc_chan, m4.dshot_encoder, &(m4.throttle), sizeof(m4.throttle), &(m4.tx_config)));
-        
-        if (update_motor_throttle_1){
-            SPECIAL_COMMAND_CHECK(&m1, new_throttle_m1);
-            update_motor_throttle_1 = 0;
-        }
-        if (update_motor_throttle_2){
-            SPECIAL_COMMAND_CHECK(&m2, new_throttle_m2);
-            update_motor_throttle_2 = 0;
-        }
-        if (update_motor_throttle_3){
-            SPECIAL_COMMAND_CHECK(&m3, new_throttle_m3);
-            update_motor_throttle_3 = 0;
-        }
-        if (update_motor_throttle_4){
-            SPECIAL_COMMAND_CHECK(&m4, new_throttle_m4);
-            update_motor_throttle_4 = 0;
-        }
-    }
-}
+        user_input_thrust = 30;
+        altitude_adjustment = 0;
+        raw_altitude_adjustment = 0;
+        //attitude_adjustment_pitch_1 = 0;
+        //attitude_adjustment_pitch_2 = 0;
+        //attitude_adjustment_roll_1 = 0;
+        //attitude_adjustment_roll_2 = 0;
 
+        if (FAULT_HEIGHT_CHECK(flags)){
+            motors.m1.throttle.throttle = (motors.m1.throttle.throttle <= MIN_THROTTLE) ? MIN_THROTTLE : (motors.m1.throttle.throttle - (uint16_t)10);
+            motors.m2.throttle.throttle = (motors.m2.throttle.throttle <= MIN_THROTTLE) ? MIN_THROTTLE : (motors.m2.throttle.throttle - (uint16_t)10);
+            motors.m3.throttle.throttle = (motors.m3.throttle.throttle <= MIN_THROTTLE) ? MIN_THROTTLE : (motors.m3.throttle.throttle - (uint16_t)10);
+            motors.m4.throttle.throttle = (motors.m4.throttle.throttle <= MIN_THROTTLE) ? MIN_THROTTLE : (motors.m4.throttle.throttle - (uint16_t)10);
+        }
+        else if (altitude_msg_queue != NULL && uxQueueMessagesWaiting(altitude_msg_queue) != 0){ 
+            xQueueReceive(altitude_msg_queue, &altitude_reading, 0);
+            
+            if (altitude_reading >= FAULT_HEIGHT){
+                SET_FAULT_HEIGHT_FLAG(flags); 
+            }
+            else if (altitude_reading < HC_S04_MAX_READING){ 
+                raw_altitude_adjustment = altitude_pid_controller(gptimer, altitude_reading);
+                if (raw_altitude_adjustment < 0){
+                    SET_ALTITUDE_SIGN(flags);
+                    altitude_adjustment = (uint16_t)MIN(UINT16_MAX, ((-1)*raw_altitude_adjustment));
+                }
+                else {
+                    altitude_adjustment = (uint16_t)MIN(UINT16_MAX, raw_altitude_adjustment);
+                }
+                
+                current_delta = altitude_adjustment - prev_altitude_adjustment;
+               
+                altitude_adjustment = (current_delta < DELTA_LIMIT) ? altitude_adjustment : 0;
+            }
+        }      
+    
+        /* 
+        if (uxQueueMessageWaiting(MPU_msg_queue) != 0){
+        }
+        */ 
 
+        if (uxQueueMessagesWaiting(user_input_msg_queue) != 0){
+            xQueueReceive(user_input_msg_queue, &user_input_thrust, 0);
+            if (user_input_thrust < 10){
+                scalar = 3;
+                motors.m1.throttle.throttle = MIN((motors.m1.throttle.throttle + scalar*INCREMENT), MAX_THROTTLE);
+                motors.m2.throttle.throttle = MIN((motors.m2.throttle.throttle + scalar*INCREMENT), MAX_THROTTLE);
+                motors.m3.throttle.throttle = MIN((motors.m3.throttle.throttle + scalar*INCREMENT), MAX_THROTTLE);
+                motors.m4.throttle.throttle = MIN((motors.m4.throttle.throttle + scalar*INCREMENT), MAX_THROTTLE);
+            }
+            else if (user_input_thrust < 20){
+                scalar = 2;
+                motors.m1.throttle.throttle = MIN((motors.m1.throttle.throttle + scalar*INCREMENT), MAX_THROTTLE);
+                motors.m2.throttle.throttle = MIN((motors.m2.throttle.throttle + scalar*INCREMENT), MAX_THROTTLE);
+                motors.m3.throttle.throttle = MIN((motors.m3.throttle.throttle + scalar*INCREMENT), MAX_THROTTLE);
+                motors.m4.throttle.throttle = MIN((motors.m4.throttle.throttle + scalar*INCREMENT), MAX_THROTTLE);
+            }
+            else if (user_input_thrust < 30){
+                scalar = 1;
+                motors.m1.throttle.throttle = MIN((motors.m1.throttle.throttle + scalar*INCREMENT), MAX_THROTTLE);
+                motors.m2.throttle.throttle = MIN((motors.m2.throttle.throttle + scalar*INCREMENT), MAX_THROTTLE);
+                motors.m3.throttle.throttle = MIN((motors.m3.throttle.throttle + scalar*INCREMENT), MAX_THROTTLE);
+                motors.m4.throttle.throttle = MIN((motors.m4.throttle.throttle + scalar*INCREMENT), MAX_THROTTLE);
+            }
+            else if (user_input_thrust < 40){
+                scalar = 0;
+            }
+            else if (user_input_thrust < 50){
+                scalar = 1;
+                motors.m1.throttle.throttle = MAX((motors.m1.throttle.throttle - scalar*INCREMENT), MIN_THROTTLE);
+                motors.m2.throttle.throttle = MAX((motors.m2.throttle.throttle - scalar*INCREMENT), MIN_THROTTLE);
+                motors.m3.throttle.throttle = MAX((motors.m3.throttle.throttle - scalar*INCREMENT), MIN_THROTTLE);
+                motors.m4.throttle.throttle = MAX((motors.m4.throttle.throttle - scalar*INCREMENT), MIN_THROTTLE);
+            }
+            else if (user_input_thrust < 60){
+                scalar = 2;
+                motors.m1.throttle.throttle = MAX((motors.m1.throttle.throttle - scalar*INCREMENT), MIN_THROTTLE);
+                motors.m2.throttle.throttle = MAX((motors.m2.throttle.throttle - scalar*INCREMENT), MIN_THROTTLE);
+                motors.m3.throttle.throttle = MAX((motors.m3.throttle.throttle - scalar*INCREMENT), MIN_THROTTLE);
+                motors.m4.throttle.throttle = MAX((motors.m4.throttle.throttle - scalar*INCREMENT), MIN_THROTTLE);
+            }
+            else if (user_input_thrust < 70){
+                scalar = 3;
+                motors.m1.throttle.throttle = MAX((motors.m1.throttle.throttle - scalar*INCREMENT), MIN_THROTTLE);
+                motors.m2.throttle.throttle = MAX((motors.m2.throttle.throttle - scalar*INCREMENT), MIN_THROTTLE);
+                motors.m3.throttle.throttle = MAX((motors.m3.throttle.throttle - scalar*INCREMENT), MIN_THROTTLE);
+                motors.m4.throttle.throttle = MAX((motors.m4.throttle.throttle - scalar*INCREMENT), MIN_THROTTLE);
+            }
+        }
+
+        if (ALTITUDE_SIGN_CHECK(flags)){
+            motors.m1.throttle.throttle = MAX((motors.m1.throttle.throttle - altitude_adjustment), MIN_THROTTLE);
+            motors.m2.throttle.throttle = MAX((motors.m2.throttle.throttle - altitude_adjustment), MIN_THROTTLE);
+            motors.m3.throttle.throttle = MAX((motors.m3.throttle.throttle - altitude_adjustment), MIN_THROTTLE);
+            motors.m4.throttle.throttle = MAX((motors.m4.throttle.throttle - altitude_adjustment), MIN_THROTTLE);
+        }
+        else {
+            motors.m1.throttle.throttle = MIN((motors.m1.throttle.throttle + altitude_adjustment), MAX_THROTTLE);
+            motors.m2.throttle.throttle = MIN((motors.m2.throttle.throttle + altitude_adjustment), MAX_THROTTLE);
+            motors.m3.throttle.throttle = MIN((motors.m3.throttle.throttle + altitude_adjustment), MAX_THROTTLE);
+            motors.m4.throttle.throttle = MIN((motors.m4.throttle.throttle + altitude_adjustment), MAX_THROTTLE);
+        }
 /*
-static void motor_manager_1(void * pvParameters){
-    while (1){
-        ESP_ERROR_CHECK(rmt_transmit(m1.esc_chan, m1.dshot_encoder, &(m1.throttle), sizeof(m1.throttle), &(m1.tx_config)));
+        motors.m1.throttle.throttle += (attitude_adjustment_pitch_1 + attitude_adjustment_roll_1);
+        motors.m2.throttle.throttle += (attitude_adjustment_pitch_2 + attitude_adjustment_roll_1);
+        motors.m3.throttle.throttle += (attitude_adjustment_pitch_2 + attitude_adjustment_roll_2);
+        motors.m4.throttle.throttle += (attitude_adjustment_pitch_1 + attitude_adjustment_roll_2);
+ */  
+       esp_err_t err; 
+       err = rmt_transmit(motors.m1.esc_chan, motors.m1.dshot_encoder, &(motors.m1.throttle), sizeof(motors.m1.throttle), &(motors.m1.tx_config));
+       if (err != ESP_OK) {
+           printf("M1 TX ERROR: %s\n", esp_err_to_name(err));
+       }
         
-        if (update_motor_throttle_1){
-            SPECIAL_COMMAND_CHECK(&m1, new_throttle_m1);
-            update_motor_throttle_1 = 0;
+        err = rmt_transmit(motors.m2.esc_chan, motors.m2.dshot_encoder, &(motors.m2.throttle), sizeof(motors.m2.throttle), &(motors.m2.tx_config));
+        if (err != ESP_OK) {
+            printf("M2 TX ERROR: %s\n", esp_err_to_name(err));
         }
+        
+        err = rmt_transmit(motors.m3.esc_chan, motors.m3.dshot_encoder, &(motors.m3.throttle), sizeof(motors.m3.throttle), &(motors.m3.tx_config));
+        if (err != ESP_OK) {
+            printf("M3 TX ERROR: %s\n", esp_err_to_name(err));
+        }
+        
+        err = rmt_transmit(motors.m4.esc_chan, motors.m4.dshot_encoder, &(motors.m4.throttle), sizeof(motors.m4.throttle), &(motors.m4.tx_config));
+        if (err != ESP_OK) {
+            printf("M4 TX ERROR: %s\n", esp_err_to_name(err));
+        }
+        
+        vTaskDelay(pdMS_TO_TICKS(100));
     }
 }
-
-static void motor_manager_2(void * pvParameters){
-    while (1){
-        ESP_ERROR_CHECK(rmt_transmit(m2.esc_chan, m2.dshot_encoder, &(m2.throttle), sizeof(m2.throttle), &(m2.tx_config)));
-        
-        if (update_motor_throttle_2){
-            SPECIAL_COMMAND_CHECK(&m2, new_throttle_m2);
-            update_motor_throttle_2 = 0;
-        }
-    }
-}
-
-static void motor_manager_3(void * pvParameters){
-    while (1){
-        ESP_ERROR_CHECK(rmt_transmit(m3.esc_chan, m3.dshot_encoder, &(m3.throttle), sizeof(m3.throttle), &(m3.tx_config)));
-        
-        if (update_motor_throttle_3){
-            SPECIAL_COMMAND_CHECK(&m3, new_throttle_m3);
-            update_motor_throttle_3 = 0;
-        }
-    }
-}
-
-static void motor_manager_4(void * pvParameters){
-    while (1){
-        ESP_ERROR_CHECK(rmt_transmit(m4.esc_chan, m4.dshot_encoder, &(m4.throttle), sizeof(m4.throttle), &(m4.tx_config)));
-        
-        if (update_motor_throttle_4){
-            SPECIAL_COMMAND_CHECK(&m4, new_throttle_m4);
-            update_motor_throttle_4 = 0;
-        }
-    }
-}
-*/
 
 //=====================================================================================================
 // These functions initialize motor classes and sets up RMT channels for each motor.
-// RMT is used to communicaten with ESCs which control motor.
+// RMT is used to communicate with ESCs which control motors.
 // RMT will be sending DSHOT300 frames to the ESCs which will control the motors.
 //=====================================================================================================
-// Creats RMT Channel
+// Creates RMT Channel
 
 // Why is mem block 48 and not 64 ?
 // For esp32s3 mem_block_symbol has to be 48 when using more than 2 channels. Otherwise 64 is to be used.
@@ -283,7 +265,12 @@ static void create_RMT_TX_channel(rmt_channel_handle_t *esc_chan, gpio_num_t gpi
         .resolution_hz = DSHOT_ESC_RESOLUTION_HZ,
         .trans_queue_depth = 10, // set the number of transactions that can be pending in the background
     };
-    ESP_ERROR_CHECK(rmt_new_tx_channel(&tx_chan_config, esc_chan));
+    esp_err_t err = rmt_new_tx_channel(&tx_chan_config, esc_chan);
+    
+    printf("GPIO %d: RMT creation: %s\n",
+           gpio_num, esp_err_to_name(err));
+
+    ESP_ERROR_CHECK(err);
 }
 
 // Configure RMT encoder 
@@ -299,7 +286,7 @@ static void install_dshot_esc_encoder(rmt_encoder_handle_t *dshot_encoder){
 }
 
 // Initialize motor class
-static void new_motor(motor_t *m){
+static void add_motor(motor_t *m){
     m->esc_chan = NULL;
     m->dshot_encoder = NULL;
     (m->tx_config).loop_count = 0;
@@ -309,14 +296,24 @@ static void new_motor(motor_t *m){
 
 // Create and connect RMT channels to motors
 static void connect_rmt_channel_to_motor(motor_t *m, gpio_num_t gpio_num){
+    printf("\nInitializing motor on GPIO %d\n", gpio_num);
+
     // Create RMT TX Channel
     create_RMT_TX_channel(&(m->esc_chan), gpio_num);
-    
+
+    printf("RMT channel created: %p\n", (void*)m->esc_chan);
+
     // Install Dshot ESC encoder
     install_dshot_esc_encoder(&(m->dshot_encoder));
-     
+
+    printf("DSHOT encoder installed: %p\n", (void*)m->dshot_encoder);
+
     // Enable RMT TX Channel
-    ESP_ERROR_CHECK(rmt_enable(m->esc_chan));
+    esp_err_t err = rmt_enable(m->esc_chan);
+
+    printf("RMT enable result: %s\n", esp_err_to_name(err));
+
+    ESP_ERROR_CHECK(err);
 }
 
 //=====================================================================================================

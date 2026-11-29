@@ -1,7 +1,7 @@
 {
     "version":            "1.1",
     "project_name":       "drone",
-    "project_version":    "56a54e0-dirty",
+    "project_version":    "833e318-dirty",
     "project_path":       "/home/kbuntu/ESP32/drone",
     "idf_path":           "/home/kbuntu/ESP32/esp-idf",
     "build_dir":          "/home/kbuntu/ESP32/drone/build",
@@ -1165,7 +1165,7 @@
             "managed_reqs": [],
             "managed_priv_reqs": [],
             "file": "/home/kbuntu/ESP32/drone/build/esp-idf/main/libmain.a",
-            "sources": [ "/home/kbuntu/ESP32/drone/main/motors/motor_control_source.c", "/home/kbuntu/ESP32/drone/main/drone_main.c", "/home/kbuntu/ESP32/drone/main/motors/dshot/dshot_esc_encoder.c", "/home/kbuntu/ESP32/drone/main/drone_source.c", "/home/kbuntu/ESP32/drone/main/receiver/RC_Controller_Source.c", "/home/kbuntu/ESP32/drone/main/receiver/nRF24L01_PLUS_driver/SPI/SPI_Driver_Source.c", "/home/kbuntu/ESP32/drone/main/receiver/nRF24L01_PLUS_driver/nRF24L01_PLUS_Source.c" ],
+            "sources": [ "/home/kbuntu/ESP32/drone/main/altitude_pid/pid_source.c", "/home/kbuntu/ESP32/drone/main/sensors/HC_S04/HC_S04_source.c", "/home/kbuntu/ESP32/drone/main/motors/motor_control_source.c", "/home/kbuntu/ESP32/drone/main/motors/dshot/dshot_esc_encoder.c", "/home/kbuntu/ESP32/drone/main/drone_main.c", "/home/kbuntu/ESP32/drone/main/drone_source.c", "/home/kbuntu/ESP32/drone/main/receiver/RC_Controller_Source.c", "/home/kbuntu/ESP32/drone/main/receiver/nRF24L01_PLUS_driver/SPI/SPI_Driver_Source.c", "/home/kbuntu/ESP32/drone/main/receiver/nRF24L01_PLUS_driver/nRF24L01_PLUS_Source.c" ],
             "include_dirs": [ "." ]
         },
         "mbedtls": {

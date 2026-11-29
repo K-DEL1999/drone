@@ -6,10 +6,7 @@
 #define DATA_SIZE PAYLOAD_BYTES
 
 void init_rc_controller(void);
-
-#if !RECEIVER_OR_TRANSMITTER
 unsigned char * get_data(void);
-#endif
 
 #endif /* RC_CONTROLLER_HEADER_H 
 */

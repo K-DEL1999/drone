@@ -304,7 +304,7 @@ static void receive_payload(void){
     flush_rx();
     
     // Activates PWR_UP mode by setting to 1
-    config_reg |= 0x02;
+    config_reg |= 0x03;
     w_register(CONFIG, &config_reg, 1);
     high_pulse_prx();
 
@@ -322,8 +322,8 @@ static void receive_payload(void){
 }
 
 static void flush_rx(void){
-    *nrf_tbuffer = 0xE2;
-    spi_transmit(nrf_tbuffer, 1, NULL, 0);
+    *nrf_rbuffer = 0xE2;
+    spi_transmit(nrf_rbuffer, 1, NULL, 0);
 }
 
 void nrf_read(unsigned char * rdata){

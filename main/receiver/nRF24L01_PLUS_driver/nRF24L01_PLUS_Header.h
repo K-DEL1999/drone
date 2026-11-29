@@ -15,7 +15,7 @@
 #define NRF_RBUFFER_SIZE 32
 
 // largest payload value is 32 is payload bytes cannot exceed 32 -- behavior undefined
-#define PAYLOAD_BYTES 3
+#define PAYLOAD_BYTES 8
 
 // Size of address field in packet, address for PTX and PRX, reset address value and reset address size in bytes
 // Addresses are either 3 bytes, 4 bytes or 5 bytes in length
