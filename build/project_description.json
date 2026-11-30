@@ -1,7 +1,7 @@
 {
     "version":            "1.1",
     "project_name":       "drone",
-    "project_version":    "833e318-dirty",
+    "project_version":    "71bab68-dirty",
     "project_path":       "/home/kbuntu/ESP32/drone",
     "idf_path":           "/home/kbuntu/ESP32/esp-idf",
     "build_dir":          "/home/kbuntu/ESP32/drone/build",

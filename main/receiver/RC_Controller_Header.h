@@ -2,11 +2,11 @@
 #define RC_CONTROLLER_HEADER_H
 
 #include "nRF24L01_PLUS_driver/nRF24L01_PLUS_Header.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "freertos/queue.h"
 
-#define DATA_SIZE PAYLOAD_BYTES
-
-void init_rc_controller(void);
-unsigned char * get_data(void);
+void init_reciever(QueueHandle_t msg_queue);
 
 #endif /* RC_CONTROLLER_HEADER_H 
 */

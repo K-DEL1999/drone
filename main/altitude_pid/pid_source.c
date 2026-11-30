@@ -11,11 +11,11 @@ A reading is made about every 60 ms so there are 1/0.06 = 16.66... measurements 
 Therefore we dont want a reading to take more than about 0.06 rounded up which is about 0.10f
 */
 #define MAX_DT 0.10f 
-#define REFERENCE_HEIGHT_CM 150.0f
+#define REFERENCE_HEIGHT_CM 100.0f
 
-#define K_P 1.0f 
-#define K_I 0.1f
-#define K_D 0.01f
+#define K_P 5.0f 
+#define K_I 0.5f
+#define K_D 0.05f
 
 extern uint32_t resolution_hz;
 

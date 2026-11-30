@@ -15,9 +15,6 @@
 #define TRIG_PIN 41
 #define ECHO_PIN 42
 
-static void start_reciever(QueueHandle_t msg_queue);
-static void start_data_fetching(void * pvParameters);
-
 void app_main(void){
     QueueHandle_t HC_S04_msg_queue = xQueueCreate(4, sizeof(uint64_t));
     QueueHandle_t User_Input_msg_queue = xQueueCreate(4, sizeof(uint16_t));
@@ -43,7 +40,7 @@ void app_main(void){
     }; 
     init_HC_S04(&gptimer, &uss_pins, HC_S04_msg_queue);
 
-    start_reciever(User_Input_msg_queue);
+    init_reciever(User_Input_msg_queue);
 
     motor_pins_t motor_pins = {
         .motor1 = MOTOR_PIN_1,
@@ -59,25 +56,4 @@ void app_main(void){
     }
 }
 
-#define RECEIVER_STACK_SIZE 4096
-static void start_reciever(QueueHandle_t msg_queue){
-    init_rc_controller();
-    
-    BaseType_t ret = xTaskCreate(start_data_fetching, "Receive_Data_Task", RECEIVER_STACK_SIZE, (void *)msg_queue, 5, NULL);
-    printf("xTaskCreate returned: %d\n", ret);
-}
-
-static void start_data_fetching(void * pvParameters){
-    unsigned char * array;    
-    uint16_t user_val;
-    QueueHandle_t msg_queue = (QueueHandle_t)pvParameters;
-    
-    while (1){
-        array = get_data();
-        user_val = (uint16_t)(((array[2] >> 4) * 10) + (array[2] & 0x0F));
-        
-        xQueueSend(msg_queue, &user_val, 0); 
-        vTaskDelay(pdMS_TO_TICKS(100));
-    } 
-}   
 
